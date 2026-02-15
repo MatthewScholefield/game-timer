@@ -13,6 +13,8 @@ export default function Home() {
     players: Player[];
     timePerTurn: number;
   } | null>(null);
+  const [resetKey, setResetKey] = useState(0);
+  const [hasChanges, setHasChanges] = useState(false);
 
   const handleStartGame = (players: Player[], timePerTurn: number) => {
     setGameConfig({ players, timePerTurn });
@@ -28,15 +30,20 @@ export default function Home() {
     // Clear all data and return to default state
     setGameConfig(null);
     setCurrentScreen('setup');
+    setHasChanges(false);
+    // Force PlayerSetup to remount with fresh state
+    setResetKey(prev => prev + 1);
   };
 
   if (currentScreen === 'setup') {
     return (
       <PlayerSetup
+        key={resetKey}
         onStartGame={handleStartGame}
         initialPlayers={gameConfig?.players}
         initialTime={gameConfig?.timePerTurn}
-        onResetAll={handleResetAll}
+        onResetAll={hasChanges ? handleResetAll : undefined}
+        onChangeHasChanges={setHasChanges}
       />
     );
   }

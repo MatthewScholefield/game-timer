@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Switch } from '@/components/ui/switch';
 import { Plus, Minus, Play, Clock, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
 import { Player } from '@/types/game';
 
@@ -14,22 +15,22 @@ interface PlayerSetupProps {
   initialPlayers?: Player[];
   initialTime?: number;
   onResetAll?: () => void;
+  onChangeHasChanges?: (hasChanges: boolean) => void;
 }
 
 export default function PlayerSetup({
   onStartGame,
   initialPlayers,
   initialTime,
-  onResetAll
+  onResetAll,
+  onChangeHasChanges
 }: PlayerSetupProps) {
   // Initialize with previous game data or defaults
   const [players, setPlayers] = useState<Player[]>(() => {
     if (initialPlayers && initialPlayers.length >= 1) {
       return initialPlayers;
     }
-    return [
-      { id: '1', name: '' },
-    ];
+    return [];
   });
 
   const [useCustomTimes, setUseCustomTimes] = useState(() => {
@@ -50,6 +51,13 @@ export default function PlayerSetup({
     }
     return 0;
   });
+
+  // Notify parent when state changes from default
+  useEffect(() => {
+    if (!onChangeHasChanges) return;
+    const hasChanges = players.length > 0 || defaultTimeMinutes !== 1 || defaultTimeSeconds !== 0;
+    onChangeHasChanges(hasChanges);
+  }, [players, defaultTimeMinutes, defaultTimeSeconds, onChangeHasChanges]);
 
   // Long press tracking
   const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
@@ -72,14 +80,12 @@ export default function PlayerSetup({
     const newPlayer: Player = {
       id: Date.now().toString(),
       name: '',
-      timePerTurn: useCustomTimes ? defaultTimeMinutes * 60 + defaultTimeSeconds : undefined,
     };
     setPlayers([...players, newPlayer]);
     setFocusPlayerId(newPlayer.id);
   };
 
   const removePlayer = (id: string) => {
-    if (players.length <= 1) return;
     setPlayers(players.filter((p) => p.id !== id));
   };
 
@@ -111,8 +117,15 @@ export default function PlayerSetup({
     // Can't adjust from infinite with delta
     if (currentTime === Infinity) return;
 
+    const defaultTotalTime = defaultTimeMinutes * 60 + defaultTimeSeconds;
     const newTime = Math.max(10, Math.min(1800, currentTime + delta));
-    updatePlayerTime(id, newTime);
+
+    // If new time equals default, remove the custom time
+    if (newTime === defaultTotalTime) {
+      setPlayers(players.map((p) => (p.id === id ? { ...p, timePerTurn: undefined } : p)));
+    } else {
+      updatePlayerTime(id, newTime);
+    }
   };
 
   const setPlayerInfinite = (id: string) => {
@@ -229,13 +242,34 @@ export default function PlayerSetup({
                         className="flex-1"
                         onKeyDown={(e) => {
                           if (e.key === 'Enter') {
-                            e.currentTarget.blur();
+                            e.preventDefault();
+                            // Add a new player below the current one
+                            if (players.length < 8) {
+                              const newPlayer: Player = {
+                                id: Date.now().toString(),
+                                name: '',
+                              };
+                              const newPlayers = [...players];
+                              newPlayers.splice(index + 1, 0, newPlayer);
+                              setPlayers(newPlayers);
+                              setFocusPlayerId(newPlayer.id);
+                            }
+                          } else if (e.key === 'Backspace' && player.name === '') {
+                            e.preventDefault();
+                            // Remove this player if it's empty
+                            const newPlayers = players.filter((p) => p.id !== player.id);
+                            setPlayers(newPlayers);
+                            // Focus the previous player's input
+                            const prevIndex = Math.max(0, index - 1);
+                            const prevPlayer = newPlayers[prevIndex];
+                            if (prevPlayer) {
+                              setFocusPlayerId(prevPlayer.id);
+                            }
                           }
                         }}
                       />
                       <Button
                         onClick={() => removePlayer(player.id)}
-                        disabled={players.length <= 1}
                         size="icon"
                         variant="ghost"
                         className="shrink-0"
@@ -258,12 +292,10 @@ export default function PlayerSetup({
                             className={`px-2 py-1 text-xs font-semibold rounded-full ${
                               isMoreTime
                                 ? 'bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300'
-                                : isLessTime
-                                ? 'bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300'
-                                : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-300'
+                                : 'bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300'
                             }`}
                           >
-                            {timeDiff > 0 ? `+${timeDiff}s` : timeDiff < 0 ? `${timeDiff}s` : 'default'}
+                            {timeDiff > 0 ? `+${timeDiff}s` : `${timeDiff}s`}
                           </span>
                         )}
 
@@ -274,6 +306,16 @@ export default function PlayerSetup({
                         )}
 
                         <div className="flex items-center gap-1 ml-auto">
+                          {isCustom && (
+                            <Button
+                              onClick={() => clearPlayerTime(player.id)}
+                              size="sm"
+                              variant="ghost"
+                              className="h-7 text-xs"
+                            >
+                              Reset
+                            </Button>
+                          )}
                           <Button
                             onClick={() => adjustPlayerTime(player.id, -10)}
                             size="sm"
@@ -297,16 +339,6 @@ export default function PlayerSetup({
                           >
                             <ChevronUp className="w-3 h-3" />
                           </Button>
-                          {isCustom && (
-                            <Button
-                              onClick={() => clearPlayerTime(player.id)}
-                              size="sm"
-                              variant="ghost"
-                              className="h-7 text-xs"
-                            >
-                              Reset
-                            </Button>
-                          )}
                         </div>
                       </div>
                     )}
@@ -319,26 +351,26 @@ export default function PlayerSetup({
           {/* Custom Times Toggle */}
           <div className="flex items-center justify-between p-4 bg-slate-50 dark:bg-slate-900 rounded-lg">
             <div className="space-y-1">
-              <Label className="text-base font-semibold">Custom Times Per Player</Label>
+              <Label htmlFor="custom-times" className="text-base font-semibold">Individual Player Times</Label>
               <p className="text-sm text-muted-foreground">
-                Enable to give different time limits to each player (handicap mode)
+                Give different time limits to each player
               </p>
             </div>
-            <Button
-              onClick={() => setUseCustomTimes(!useCustomTimes)}
-              variant={useCustomTimes ? 'default' : 'outline'}
-              size="lg"
-            >
-              {useCustomTimes ? 'Enabled' : 'Enable'}
-            </Button>
+            <Switch
+              id="custom-times"
+              checked={useCustomTimes}
+              onCheckedChange={(checked) => {
+                setUseCustomTimes(checked);
+                // Clear all custom times when disabling
+                if (!checked) {
+                  setPlayers(players.map((p) => ({ ...p, timePerTurn: undefined })));
+                }
+              }}
+            />
           </div>
 
           {/* Default Time Settings */}
-          <div
-            className={`space-y-4 p-6 bg-slate-50 dark:bg-slate-900 rounded-lg transition-all ${
-              useCustomTimes ? 'opacity-60' : ''
-            }`}
-          >
+          <div className="space-y-4 p-6 bg-slate-50 dark:bg-slate-900 rounded-lg transition-all">
             <Label className="text-lg font-semibold">
               {useCustomTimes ? 'Default Time per Turn' : 'Time per Turn'}
             </Label>
