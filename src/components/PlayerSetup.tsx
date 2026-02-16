@@ -178,25 +178,10 @@ export default function PlayerSetup({
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4 py-8">
-      <Card className="w-full max-w-3xl shadow-xl">
+      <div className="w-full max-w-3xl">
+        <Card className="shadow-xl">
         <CardHeader className="text-center space-y-2">
-          <div className="flex items-center justify-center gap-4">
-            <div className="w-[106px] flex justify-start">
-              {onResetAll && (
-                <Button
-                  onClick={onResetAll}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2"
-                >
-                  <RotateCcw className="w-4 h-4" />
-                  Reset All
-                </Button>
-              )}
-            </div>
-            <CardTitle className="text-4xl font-bold">Game Turn Timer</CardTitle>
-            <div className="w-[106px]" />
-          </div>
+          <CardTitle className="text-4xl font-bold">Game Turn Timer</CardTitle>
           <CardDescription className="text-lg">
             {initialPlayers ? 'Modify settings and start a new game' : 'Set up players and customize time per turn'}
           </CardDescription>
@@ -441,8 +426,26 @@ export default function PlayerSetup({
               Each player must have at least 10 seconds per turn
             </p>
           )}
+
+          {/* Reset All - subtle footer action */}
+          {onResetAll && (
+            <div className="pt-4 border-t border-slate-200 dark:border-slate-800">
+              <Button
+                onClick={onResetAll}
+                variant="ghost"
+                size="sm"
+                className="w-full gap-2 text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+              >
+                <RotateCcw className="w-4 h-4" />
+                Reset All
+              </Button>
+            </div>
+          )}
         </CardContent>
       </Card>
+      {/* Spacer to maintain consistent height when Reset All button is hidden */}
+      {!onResetAll && <div className="h-[80px]" />}
+      </div>
     </div>
   );
 }
