@@ -190,7 +190,7 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
 
         <CardContent className="p-8 space-y-8">
           {/* Player Info */}
-          <div className="text-center space-y-2">
+          <div className="text-center space-y-2 relative">
             <div className="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary text-primary-foreground text-2xl font-bold mb-4">
               {timerState.currentIndex + 1}
             </div>
@@ -206,12 +206,18 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
                 </>
               )}
             </div>
+            {/* Paused badge - overlays in empty space when paused */}
+            {timerState.isPaused && !isTimeUp && !isInfinite && (
+              <div className="absolute -bottom-9 left-1/2 -translate-x-1/2 text-lg font-semibold text-orange-600 dark:text-orange-400 animate-in fade-in duration-300">
+                Paused
+              </div>
+            )}
           </div>
 
           {/* Timer Display */}
           <div className="text-center space-y-4">
             <div
-              className={`text-8xl md:text-9xl font-mono font-bold tabular-nums transition-colors duration-300 ${getTimerColor()}`}
+              className={`text-8xl md:text-9xl font-mono font-bold tabular-nums transition-all duration-200 ${getTimerColor()} ${timerState.isPaused ? 'opacity-40' : ''}`}
             >
               {formatTime(timerState.remainingTime)}
             </div>
@@ -220,7 +226,7 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
             {!isInfinite && (
               <div className="w-full bg-slate-200 dark:bg-slate-700 rounded-full h-3 overflow-hidden">
                 <div
-                  className={`h-full transition-all duration-300 ${
+                  className={`h-full transition-all duration-200 ${
                     isTimeUp
                       ? 'bg-red-600'
                       : timerState.warningLevel === 'critical'
@@ -228,7 +234,7 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
                       : timerState.warningLevel === 'warning'
                       ? 'bg-orange-600'
                       : 'bg-primary'
-                  }`}
+                  } ${timerState.isPaused ? 'opacity-40' : ''}`}
                   style={{ width: `${Math.max(0, progressPercent)}%` }}
                 />
               </div>
@@ -244,9 +250,6 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
               <div className="text-xl font-semibold text-red-600 animate-pulse">
                 Time's Up! ⏰
               </div>
-            )}
-            {timerState.isPaused && !isTimeUp && !isInfinite && (
-              <div className="text-xl font-semibold text-muted-foreground">Paused</div>
             )}
           </div>
 
