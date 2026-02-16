@@ -180,20 +180,22 @@ export default function PlayerSetup({
     <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4 py-8">
       <Card className="w-full max-w-3xl shadow-xl">
         <CardHeader className="text-center space-y-2">
-          <div className="flex items-center justify-between gap-4">
-            {onResetAll && (
-              <Button
-                onClick={onResetAll}
-                variant="outline"
-                size="sm"
-                className="gap-2"
-              >
-                <RotateCcw className="w-4 h-4" />
-                Reset All
-              </Button>
-            )}
-            <CardTitle className="text-4xl font-bold flex-1 text-center">Game Turn Timer</CardTitle>
-            {!onResetAll && <div className="w-[106px]" />}
+          <div className="flex items-center justify-center gap-4">
+            <div className="w-[106px] flex justify-start">
+              {onResetAll && (
+                <Button
+                  onClick={onResetAll}
+                  variant="outline"
+                  size="sm"
+                  className="gap-2"
+                >
+                  <RotateCcw className="w-4 h-4" />
+                  Reset All
+                </Button>
+              )}
+            </div>
+            <CardTitle className="text-4xl font-bold">Game Turn Timer</CardTitle>
+            <div className="w-[106px]" />
           </div>
           <CardDescription className="text-lg">
             {initialPlayers ? 'Modify settings and start a new game' : 'Set up players and customize time per turn'}
