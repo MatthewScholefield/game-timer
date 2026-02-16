@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Pause, Play, SkipForward, Home, Clock } from 'lucide-react';
+import { Pause, Play, SkipForward, Home, Clock, X } from 'lucide-react';
 import { Player } from '@/types/game';
 
 interface GameTimerProps {
@@ -176,7 +176,18 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
     <div
       className={`min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4 transition-colors duration-300 ${getBgColor()}`}
     >
-      <Card className="w-full max-w-2xl shadow-xl">
+      <Card className="w-full max-w-2xl shadow-xl relative">
+        {/* End Game Button - top right corner */}
+        <Button
+          onClick={onEndGame}
+          size="icon"
+          variant="ghost"
+          className="absolute top-4 right-4 z-10 text-muted-foreground hover:text-destructive"
+          title="End Game (Esc)"
+        >
+          <X className="w-5 h-5" />
+        </Button>
+
         <CardContent className="p-8 space-y-8">
           {/* Player Info */}
           <div className="text-center space-y-2">
@@ -240,7 +251,7 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
           </div>
 
           {/* Controls */}
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
             <Button
               onClick={togglePause}
               disabled={isTimeUp || isInfinite}
@@ -268,16 +279,6 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
             >
               <SkipForward className="w-5 h-5 mr-2" />
               Next Player
-            </Button>
-
-            <Button
-              onClick={onEndGame}
-              size="lg"
-              variant="outline"
-              className="h-16 text-lg"
-            >
-              <Home className="w-5 h-5 mr-2" />
-              End Game
             </Button>
           </div>
 
