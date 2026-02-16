@@ -285,13 +285,17 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
           {/* Keyboard Shortcuts */}
           <div className="text-center text-sm text-muted-foreground space-y-1">
             <p>Keyboard shortcuts:</p>
-            <p>
-              <kbd className="px-2 py-1 bg-slate-200 dark:bg-slate-700 rounded text-xs">Space</kbd> Pause/Resume
-              {' · '}
-              <kbd className="px-2 py-1 bg-slate-200 dark:bg-slate-700 rounded text-xs">Enter</kbd> Next Player
-              {' · '}
-              <kbd className="px-2 py-1 bg-slate-200 dark:bg-slate-700 rounded text-xs">Esc</kbd> End Game
-            </p>
+            <div className="flex flex-wrap justify-center gap-x-3 gap-y-1">
+              <span>
+                <kbd className="px-2 py-1 bg-slate-200 dark:bg-slate-700 rounded text-xs">Space</kbd> Pause/Resume
+              </span>
+              <span>
+                <kbd className="px-2 py-1 bg-slate-200 dark:bg-slate-700 rounded text-xs">Enter</kbd> Next Player
+              </span>
+              <span>
+                <kbd className="px-2 py-1 bg-slate-200 dark:bg-slate-700 rounded text-xs">Esc</kbd> End Game
+              </span>
+            </div>
           </div>
         </CardContent>
       </Card>
