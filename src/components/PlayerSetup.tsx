@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
-import { Plus, Minus, Play, Clock, ChevronDown, ChevronUp, RotateCcw } from 'lucide-react';
+import { Plus, Minus, Play, Clock, ChevronDown, ChevronUp, RotateCcw, Undo2 } from 'lucide-react';
 import { Player } from '@/types/game';
 
 interface PlayerSetupProps {
@@ -52,12 +52,28 @@ export default function PlayerSetup({
     return 0;
   });
 
+  // For the slider, track time in 15-second increments
+  const [timeSliderMax, setTimeSliderMax] = useState(120); // Initial max: 30 minutes (120 * 15s)
+  const [timeInIncrements, setTimeInIncrements] = useState(() => {
+    if (initialTime) {
+      return Math.floor(initialTime / 15);
+    }
+    return 4; // 1 minute = 4 increments of 15s
+  });
+
+  // Sync slider value to minutes/seconds
+  useEffect(() => {
+    const totalSeconds = timeInIncrements * 15;
+    setDefaultTimeMinutes(Math.floor(totalSeconds / 60));
+    setDefaultTimeSeconds(totalSeconds % 60);
+  }, [timeInIncrements]);
+
   // Notify parent when state changes from default
   useEffect(() => {
     if (!onChangeHasChanges) return;
-    const hasChanges = players.length > 0 || defaultTimeMinutes !== 1 || defaultTimeSeconds !== 0;
+    const hasChanges = players.length > 0 || timeInIncrements !== 4;
     onChangeHasChanges(hasChanges);
-  }, [players, defaultTimeMinutes, defaultTimeSeconds, onChangeHasChanges]);
+  }, [players, timeInIncrements, onChangeHasChanges]);
 
   // Long press tracking
   const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
@@ -126,6 +142,22 @@ export default function PlayerSetup({
     } else {
       updatePlayerTime(id, newTime);
     }
+  };
+
+  const adjustDefaultTime = (delta: number) => {
+    const currentTotal = defaultTimeMinutes * 60 + defaultTimeSeconds;
+    const newTotal = Math.max(10, Math.min(1800, currentTotal + delta));
+    setDefaultTimeMinutes(Math.floor(newTotal / 60));
+    setDefaultTimeSeconds(newTotal % 60);
+  };
+
+  const extendMaxTime = () => {
+    setTimeSliderMax(timeSliderMax * 2);
+  };
+
+  const resetMaxTime = () => {
+    setTimeSliderMax(120);
+    setTimeInIncrements(Math.min(timeInIncrements, 120));
   };
 
   const setPlayerInfinite = (id: string) => {
@@ -359,6 +391,7 @@ export default function PlayerSetup({
             <Label className="text-lg font-semibold">
               {useCustomTimes ? 'Default Time per Turn' : 'Time per Turn'}
             </Label>
+
             <div className="text-center">
               <div className="text-5xl font-mono font-bold tabular-nums">
                 {formatTime(defaultTotalTime)}
@@ -370,38 +403,54 @@ export default function PlayerSetup({
               )}
             </div>
 
-            <div className="space-y-6">
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="minutes">Minutes</Label>
-                  <span className="text-2xl font-semibold tabular-nums">{defaultTimeMinutes}</span>
-                </div>
-                <Slider
-                  id="minutes"
-                  min={0}
-                  max={30}
-                  step={1}
-                  value={[defaultTimeMinutes]}
-                  onValueChange={(value) => setDefaultTimeMinutes(value[0])}
-                  className="cursor-pointer"
-                />
+            {/* Single slider with 15-second increments */}
+            <div className="space-y-3">
+              <div className="flex items-center justify-between text-sm text-muted-foreground">
+                <span>15s</span>
+                <span>{formatTime(timeSliderMax * 15)}</span>
+              </div>
+              <Slider
+                min={1}
+                max={timeSliderMax}
+                step={1}
+                value={[timeInIncrements]}
+                onValueChange={(value) => setTimeInIncrements(value[0])}
+                className="cursor-pointer"
+              />
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground">
+                  15-second increments
+                </span>
+                {timeSliderMax > 120 && (
+                  <Button
+                    onClick={resetMaxTime}
+                    variant="ghost"
+                    size="sm"
+                    className="h-6 text-xs text-muted-foreground"
+                  >
+                    <Undo2 className="w-3 h-3 mr-1" />
+                    Reset max
+                  </Button>
+                )}
               </div>
 
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <Label htmlFor="seconds">Seconds</Label>
-                  <span className="text-2xl font-semibold tabular-nums">{defaultTimeSeconds}</span>
-                </div>
-                <Slider
-                  id="seconds"
-                  min={0}
-                  max={59}
-                  step={5}
-                  value={[defaultTimeSeconds]}
-                  onValueChange={(value) => setDefaultTimeSeconds(value[0])}
-                  className="cursor-pointer"
-                />
-              </div>
+              {/* Show extend button when at max */}
+              {timeInIncrements >= timeSliderMax && timeSliderMax < 480 && (
+                <Button
+                  onClick={extendMaxTime}
+                  variant="outline"
+                  size="sm"
+                  className="w-full text-sm"
+                >
+                  Extend maximum to {formatTime(timeSliderMax * 2 * 15)}
+                </Button>
+              )}
+
+              {timeSliderMax >= 480 && (
+                <p className="text-xs text-center text-muted-foreground">
+                  Maximum time reached (2 hours)
+                </p>
+              )}
             </div>
           </div>
 
