@@ -10,8 +10,12 @@ import { Switch } from '@/components/ui/switch';
 import { Plus, Minus, Play, Clock, ChevronDown, ChevronUp, RotateCcw, Undo2 } from 'lucide-react';
 import { Player } from '@/types/game';
 
+type Theme = 'system' | 'light' | 'dark';
+
 interface PlayerSetupProps {
   onStartGame: (players: Player[], timePerTurn: number) => void;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
   initialPlayers?: Player[];
   initialTime?: number;
   onResetAll?: () => void;
@@ -20,6 +24,8 @@ interface PlayerSetupProps {
 
 export default function PlayerSetup({
   onStartGame,
+  theme,
+  onThemeChange,
   initialPlayers,
   initialTime,
   onResetAll,
@@ -184,6 +190,19 @@ export default function PlayerSetup({
         <Card className="max-md:border-0 max-md:shadow-none max-md:rounded-none shadow-xl">
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-4xl font-bold">Game Turn Timer</CardTitle>
+          <div className="flex items-center justify-center gap-2 pt-2">
+            <Label htmlFor="theme-select" className="text-sm text-muted-foreground">Theme</Label>
+            <select
+              id="theme-select"
+              value={theme}
+              onChange={(event) => onThemeChange(event.target.value as Theme)}
+              className="h-9 rounded-md border border-input bg-background px-3 text-sm text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <option value="system">System</option>
+              <option value="light">Light</option>
+              <option value="dark">Dark</option>
+            </select>
+          </div>
           <CardDescription className="text-lg">
             {initialPlayers ? 'Modify settings and start a new game' : 'Set up players and customize time per turn'}
           </CardDescription>

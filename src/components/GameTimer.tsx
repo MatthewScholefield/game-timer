@@ -6,9 +6,13 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Pause, Play, SkipForward, X } from 'lucide-react';
 import { Player } from '@/types/game';
 
+type Theme = 'system' | 'light' | 'dark';
+
 interface GameTimerProps {
   players: Player[];
   timePerTurn: number;
+  theme: Theme;
+  onThemeChange: (theme: Theme) => void;
   onEndGame: () => void;
 }
 
@@ -19,7 +23,7 @@ interface TimerState {
   warningLevel: 'normal' | 'warning' | 'critical' | 'expired';
 }
 
-export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimerProps) {
+export default function GameTimer({ players, timePerTurn, theme, onThemeChange, onEndGame }: GameTimerProps) {
   // Get the time for the current player (custom or default)
   const getCurrentPlayerTime = useCallback((index: number): number => {
     return players[index]?.timePerTurn ?? timePerTurn;
@@ -180,8 +184,22 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
     >
       <Card className="w-full max-w-2xl max-md:border-0 max-md:shadow-none max-md:rounded-none shadow-xl relative">
         {/* End Game Button - top right corner */}
-        <Button
-          onClick={onEndGame}
+         <div className="absolute top-4 left-4 z-10 flex items-center gap-2">
+           <label htmlFor="game-theme-select" className="sr-only">Theme</label>
+           <select
+             id="game-theme-select"
+             value={theme}
+             onChange={(event) => onThemeChange(event.target.value as Theme)}
+             className="h-9 rounded-md border border-input bg-background px-2 text-xs text-foreground shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring"
+           >
+             <option value="system">System</option>
+             <option value="light">Light</option>
+             <option value="dark">Dark</option>
+           </select>
+         </div>
+
+         <Button
+           onClick={onEndGame}
           size="icon"
           variant="ghost"
           className="absolute top-4 right-4 z-10 text-muted-foreground hover:text-destructive"
