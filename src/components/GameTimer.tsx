@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
-import { Pause, Play, SkipForward, Home, Clock, X } from 'lucide-react';
+import { Pause, Play, SkipForward, X } from 'lucide-react';
 import { Player } from '@/types/game';
 
 interface GameTimerProps {
@@ -38,7 +38,7 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
   // Warning sound effect (using Web Audio API)
   const playBeep = useCallback((frequency: number = 800, duration: number = 200) => {
     try {
-      const audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+      const audioContext = new (window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext)();
       const oscillator = audioContext.createOscillator();
       const gainNode = audioContext.createGain();
 
@@ -66,6 +66,26 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
     if (time <= 10) return 'warning';
     return 'normal';
   }, []);
+
+  const togglePause = useCallback(() => {
+    if (isTimeUp) return;
+    setTimerState((prev) => ({ ...prev, isPaused: !prev.isPaused }));
+  }, [isTimeUp]);
+
+  const nextPlayer = useCallback(() => {
+    setTimerState((prev) => {
+      const nextIndex = (prev.currentIndex + 1) % players.length;
+      const nextPlayerTime = getCurrentPlayerTime(nextIndex);
+      setIsTimeUp(false);
+      playBeep(800, 100);
+      return {
+        currentIndex: nextIndex,
+        remainingTime: nextPlayerTime,
+        isPaused: false,
+        warningLevel: 'normal' as const,
+      };
+    });
+  }, [players.length, getCurrentPlayerTime, playBeep]);
 
   // Timer effect
   useEffect(() => {
@@ -123,25 +143,7 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
 
     window.addEventListener('keydown', handleKeyPress);
     return () => window.removeEventListener('keydown', handleKeyPress);
-  }, [timerState, isTimeUp]);
-
-  const togglePause = () => {
-    if (isTimeUp) return;
-    setTimerState((prev) => ({ ...prev, isPaused: !prev.isPaused }));
-  };
-
-  const nextPlayer = () => {
-    const nextIndex = (timerState.currentIndex + 1) % players.length;
-    const nextPlayerTime = getCurrentPlayerTime(nextIndex);
-    setIsTimeUp(false);
-    setTimerState({
-      currentIndex: nextIndex,
-      remainingTime: nextPlayerTime,
-      isPaused: false,
-      warningLevel: 'normal',
-    });
-    playBeep(800, 100);
-  };
+  }, [togglePause, nextPlayer, onEndGame]);
 
   const currentPlayer = players[timerState.currentIndex];
   const currentPlayerTime = getCurrentPlayerTime(timerState.currentIndex);
@@ -174,9 +176,9 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
 
   return (
     <div
-      className={`min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4 transition-colors duration-300 ${getBgColor()}`}
+      className={`min-h-screen flex items-center justify-center md:bg-gradient-to-br md:from-slate-50 md:to-slate-100 md:dark:from-slate-950 md:dark:to-slate-900 md:p-4 transition-colors duration-300 ${getBgColor()}`}
     >
-      <Card className="w-full max-w-2xl shadow-xl relative">
+      <Card className="w-full max-w-2xl max-md:border-0 max-md:shadow-none max-md:rounded-none shadow-xl relative">
         {/* End Game Button - top right corner */}
         <Button
           onClick={onEndGame}
@@ -248,7 +250,7 @@ export default function GameTimer({ players, timePerTurn, onEndGame }: GameTimer
             )}
             {isTimeUp && (
               <div className="text-xl font-semibold text-red-600 animate-pulse">
-                Time's Up! ⏰
+                Time&apos;s Up! ⏰
               </div>
             )}
           </div>

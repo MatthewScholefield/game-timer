@@ -38,20 +38,6 @@ export default function PlayerSetup({
     return initialPlayers?.some(p => p.timePerTurn !== undefined) ?? false;
   });
 
-  const [defaultTimeMinutes, setDefaultTimeMinutes] = useState(() => {
-    if (initialTime) {
-      return Math.floor(initialTime / 60);
-    }
-    return 1;
-  });
-
-  const [defaultTimeSeconds, setDefaultTimeSeconds] = useState(() => {
-    if (initialTime) {
-      return initialTime % 60;
-    }
-    return 0;
-  });
-
   // For the slider, track time in 15-second increments
   const [timeSliderMax, setTimeSliderMax] = useState(120); // Initial max: 30 minutes (120 * 15s)
   const [timeInIncrements, setTimeInIncrements] = useState(() => {
@@ -61,12 +47,10 @@ export default function PlayerSetup({
     return 4; // 1 minute = 4 increments of 15s
   });
 
-  // Sync slider value to minutes/seconds
-  useEffect(() => {
-    const totalSeconds = timeInIncrements * 15;
-    setDefaultTimeMinutes(Math.floor(totalSeconds / 60));
-    setDefaultTimeSeconds(totalSeconds % 60);
-  }, [timeInIncrements]);
+  // Derived time values from slider
+  const totalSeconds = timeInIncrements * 15;
+  const defaultTimeMinutes = Math.floor(totalSeconds / 60);
+  const defaultTimeSeconds = totalSeconds % 60;
 
   // Notify parent when state changes from default
   useEffect(() => {
@@ -77,19 +61,8 @@ export default function PlayerSetup({
 
   // Long press tracking
   const [longPressTimer, setLongPressTimer] = useState<NodeJS.Timeout | null>(null);
-  const [focusPlayerId, setFocusPlayerId] = useState<string | null>(null);
+  const focusPlayerIdRef = useRef<string | null>(null);
   const playerRefs = useRef<Map<string, HTMLInputElement>>(new Map());
-
-  // Focus on the newly added player
-  useEffect(() => {
-    if (focusPlayerId) {
-      const input = playerRefs.current.get(focusPlayerId);
-      if (input) {
-        input.focus();
-        setFocusPlayerId(null);
-      }
-    }
-  }, [focusPlayerId, players.length]);
 
   const addPlayer = () => {
     if (players.length >= 8) return;
@@ -98,7 +71,11 @@ export default function PlayerSetup({
       name: '',
     };
     setPlayers([...players, newPlayer]);
-    setFocusPlayerId(newPlayer.id);
+    focusPlayerIdRef.current = newPlayer.id;
+    requestAnimationFrame(() => {
+      const input = playerRefs.current.get(newPlayer.id);
+      if (input) input.focus();
+    });
   };
 
   const removePlayer = (id: string) => {
@@ -142,13 +119,6 @@ export default function PlayerSetup({
     } else {
       updatePlayerTime(id, newTime);
     }
-  };
-
-  const adjustDefaultTime = (delta: number) => {
-    const currentTotal = defaultTimeMinutes * 60 + defaultTimeSeconds;
-    const newTotal = Math.max(10, Math.min(1800, currentTotal + delta));
-    setDefaultTimeMinutes(Math.floor(newTotal / 60));
-    setDefaultTimeSeconds(newTotal % 60);
   };
 
   const extendMaxTime = () => {
@@ -209,9 +179,9 @@ export default function PlayerSetup({
   });
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 dark:from-slate-950 dark:to-slate-900 flex items-center justify-center p-4 py-8">
+    <div className="min-h-screen flex items-center justify-center md:bg-gradient-to-br md:from-slate-50 md:to-slate-100 md:dark:from-slate-950 md:dark:to-slate-900 md:p-4 md:py-8">
       <div className="w-full max-w-3xl">
-        <Card className="shadow-xl">
+        <Card className="max-md:border-0 max-md:shadow-none max-md:rounded-none shadow-xl">
         <CardHeader className="text-center space-y-2">
           <CardTitle className="text-4xl font-bold">Game Turn Timer</CardTitle>
           <CardDescription className="text-lg">
@@ -241,7 +211,6 @@ export default function PlayerSetup({
                 const isInfinite = playerTime === Infinity;
                 const timeDiff = isInfinite ? Infinity : playerTime - defaultTotalTime;
                 const isMoreTime = timeDiff > 0 && timeDiff !== Infinity;
-                const isLessTime = timeDiff < 0;
 
                 return (
                   <div key={player.id} className="space-y-2">
@@ -269,7 +238,11 @@ export default function PlayerSetup({
                               const newPlayers = [...players];
                               newPlayers.splice(index + 1, 0, newPlayer);
                               setPlayers(newPlayers);
-                              setFocusPlayerId(newPlayer.id);
+                              focusPlayerIdRef.current = newPlayer.id;
+    requestAnimationFrame(() => {
+      const input = playerRefs.current.get(newPlayer.id);
+      if (input) input.focus();
+    });
                             }
                           } else if (e.key === 'Backspace' && player.name === '') {
                             e.preventDefault();
@@ -280,7 +253,11 @@ export default function PlayerSetup({
                             const prevIndex = Math.max(0, index - 1);
                             const prevPlayer = newPlayers[prevIndex];
                             if (prevPlayer) {
-                              setFocusPlayerId(prevPlayer.id);
+                              focusPlayerIdRef.current = prevPlayer.id;
+                              requestAnimationFrame(() => {
+                                const input = playerRefs.current.get(prevPlayer.id);
+                                if (input) input.focus();
+                              });
                             }
                           }
                         }}
